@@ -191,8 +191,17 @@ class TrueNASAPI(object):
                 else:
                     self._error = "malformed_result"
 
-                if (type(data) is list or type(data) is dict) and "error" in data:
-                    if "data" in data["error"] and "reason" in data["error"]["data"]:
+                # A valid result may contain its own "error" key (update.status
+                # returns "error": null), only a JSON-RPC error object counts.
+                if (
+                    self._error == "malformed_result"
+                    and type(data) is dict
+                    and type(data.get("error")) is dict
+                ):
+                    if (
+                        type(data["error"].get("data")) is dict
+                        and "reason" in data["error"]["data"]
+                    ):
                         _LOGGER.error(
                             "TrueNAS %s query (%s) error: %s",
                             self._host,
@@ -204,7 +213,7 @@ class TrueNASAPI(object):
                             "TrueNAS %s query (%s) error: %s",
                             self._host,
                             service,
-                            data["error"]["message"],
+                            data["error"].get("message"),
                         )
             else:
                 data = message
