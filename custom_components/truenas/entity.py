@@ -224,7 +224,14 @@ class TrueNASEntity(CoordinatorEntity[TrueNASCoordinator], Entity):
         if self.hass is not None and "via_device_id" in getattr(
             DeviceInfo, "__dataclass_fields__", {}
         ):
-            parent = dr.async_get(self.hass).async_get_device(identifiers={via_device})
+            device_registry = dr.async_get(self.hass)
+            if hasattr(device_registry, "async_get_device_by_identifier"):
+                parent = device_registry.async_get_device_by_identifier(
+                    via_device, self._config_entry.entry_id
+                )
+            else:
+                parent = device_registry.async_get_device(identifiers={via_device})
+
             if parent is not None:
                 return {"via_device_id": parent.id}
 
